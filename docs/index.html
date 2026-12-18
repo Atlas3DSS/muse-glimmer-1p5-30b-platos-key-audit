@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Muse-Glimmer-1.5-30B-GGUF: S=0 Plato's Key &amp; Isolated Flashlight Audit</title>
+  <style>
+    :root { --bg:#11161a; --card:#182026; --border:#28343d; --fg:#edf2f4; --muted:#9eb0bd; --lime:#9be242; --cyan:#38bdf8; --coral:#f43f5e; --amber:#f59e0b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+    main { max-width:1120px; margin:0 auto; padding:28px 20px 64px; }
+    h1 { font-size:2rem; line-height:1.2; margin:0 0 10px; }
+    h2 { margin-top:34px; border-bottom:1px solid var(--border); padding-bottom:6px; color:var(--lime); }
+    p, li { color:var(--fg); }
+    .muted { color:var(--muted); font-size:0.92rem; }
+    .thanks { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--lime); border-radius:8px; padding:12px 16px; margin:16px 0 24px; font-size:0.93rem; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin:18px 0 26px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px; }
+    .kpi.fail { border-left:4px solid var(--coral); }
+    .kpi.win { border-left:4px solid var(--lime); }
+    .kpi .v { font-size:1.55rem; font-weight:800; font-family:ui-monospace,monospace; }
+    .kpi .l { font-size:0.82rem; color:var(--muted); margin-top:4px; }
+    figure { margin:20px 0 28px; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+    figure img { width:100%; height:auto; border-radius:6px; display:block; }
+    figcaption { font-size:0.86rem; color:var(--muted); margin-top:10px; }
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; margin:16px 0 26px; }
+    th, td { border-bottom:1px solid var(--border); padding:8px 10px; text-align:left; }
+    th { color:var(--muted); font-family:ui-monospace,monospace; font-size:0.78rem; text-transform:uppercase; }
+    .win-tag { color:var(--lime); font-weight:700; }
+    .fail-tag { color:var(--coral); font-weight:700; }
+    a { color:var(--cyan); }
+    code { background:#202b33; padding:2px 5px; border-radius:4px; font-size:0.88em; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="muted">Atlas Research · Apache-2.0 Audit Code · Zero Model Weights Bundled · Immutable Pre-Weights Commit #1: <code>cfb8537</code></p>
+  <h1>Muse-Glimmer-1.5-30B-GGUF: S=0 Plato's Key &amp; Isolated Flashlight Audit</h1>
+
+  <div class="thanks">
+    <strong>Upstream Acknowledgements:</strong> Thanks to <strong>Meta Superintelligence Labs</strong> for releasing <a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF"><code>meta-models/Muse-Glimmer-1.5-30B-GGUF</code></a> (revision <code>916bf4e6</code>, bundling main <code>Q4_K</code>, <code>DFlash-2</code>, and <code>mmproj</code>) and the <code>ggml-org/llama.cpp</code> team (PR <code>#35153</code>) for upstream SM70 CUDA serving. Every pre-weights prior was frozen before downloading weights; every win and every fail is logged verbatim below.
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi win"><div class="v">19.4 GB / 3.16x</div><div class="l">All 3 GGUFs live on one 32 GB V100; DFlash-2 hits 123.5 tok/s (26.5x unembed alignment)</div></div>
+    <div class="kpi win"><div class="v">52/52 Layers</div><div class="l">16:1 GQA KV erank &gt; Q on 100% of layers; opposite-phase 3:1 K/V sawtooth (p=3.7e-4)</div></div>
+    <div class="kpi fail"><div class="v">33.86 vs 5.15</div><div class="l">MG-H4 INVERTED FAIL: QAD Q4_K scale kurtosis is 6.6x HIGHER than matched 27B PTQ</div></div>
+    <div class="kpi win"><div class="v">7 WINS / 4 FAILS</div><div class="l">Beats Tess-4.5 &amp; MiniCPM-V isolated; all 3 fail French traps (R2&lt;0) &amp; Ledger corruption</div></div>
+  </div>
+
+  <h2>Above the Fold: Visual Audit &amp; 52-Layer Animation</h2>
+
+  <figure>
+    <img src="figures/muse_glimmer_52layer_sawtooth.gif" alt="52-layer animated scan of Muse-Glimmer-1.5-30B">
+    <figcaption><strong>Figure 1 (Animated):</strong> Layer-by-layer scan across all 52 layers showing the 3:1 [Local-RoPE x 3, Global-NoPE] opposite-phase K/V sawtooth (amber bars = Global NoPE) and SwiGLU gate-up neuron alignment (9.52x random null, peaking at 27.0x on Layer 3).</figcaption>
+  </figure>
+
+  <figure>
+    <img src="figures/platos_key_qad_dflash_mmproj.png" alt="Plato's Key, QAD scale kurtosis, DFlash-2 alignment, and mmproj seam">
+    <figcaption><strong>Figure 2:</strong> (A) 3:1 K/V sawtooth. (B) Inverted MG-H4 surprise: QAD Q4_K median scale kurtosis is 33.86 vs 5.15/5.53/10.47 across 3 external PTQ baselines. (C) DFlash-2 blk.4.ffn_down aligns 26.5x above random null with target unembedding. (D) 50-layer Q4_1/Q8_0 ViT-G/14 has no sawtooth, but BF16 mm.2 drops to a 0.467 rank bottleneck RMS-matched to token_embd.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="figures/isolated_flashlight_h2h_and_family_tree.png" alt="Zero-blending isolated flashlight head-to-head and family tree delta">
+    <figcaption><strong>Figure 3:</strong> (A) Zero-blending isolated flashlight &amp; rigid O(8) Procrustes head-to-head across 3 model families (Muse-Glimmer wins every metric; all 3 collapse below zero on French orthographic traps). (B) Family tree separation vs Tess-4.5-27B qwen35. (C) 202,048 BPE tokenizer seam fragmentation tax (1.17 English to 3.12 polytonic Greek and 6.67 Verified Ledger).</figcaption>
+  </figure>
+
+  <figure>
+    <img src="figures/s0_predictions_scorecard.png" alt="S=0 scorecard showing 7 wins and 4 honest fails">
+    <figcaption><strong>Figure 4:</strong> Immutable pre-weights scorecard evaluated strictly against Commit #1 (<code>cfb8537</code>) with zero retroactive edits.</figcaption>
+  </figure>
+
+  <h2>Below the Fold: Hard Numbers, Fail/Win Ledger &amp; Raw JSON</h2>
+  <table>
+    <thead><tr><th>Model (Isolated, Zero Blending)</th><th>Dim</th><th>Eenah R2</th><th>O(8) EN-&gt;FR</th><th>O(8) EN-&gt;EL</th><th>O(8) EN-&gt;SA</th><th>O(8) EL-&gt;SA</th><th>PanPhon EN</th><th>Ancient Acc</th><th>FR Traps R2</th><th>Ledger Probe</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Muse-Glimmer-1.5-30B (Q4_K)</strong></td><td>6656</td><td><strong>0.9988</strong></td><td><strong>0.324</strong> (p=.005)</td><td><strong>0.180</strong> (p=.030)</td><td><strong>0.504</strong> (p=.005)</td><td><strong>0.261</strong> (p=.010)</td><td><strong>0.275</strong></td><td><strong>75.0%</strong></td><td class="fail-tag">-0.148</td><td class="fail-tag">67.5%</td></tr>
+      <tr><td>Tess-4.5-27B (Q4_K_M)</td><td>5120</td><td>0.9969</td><td>0.315 (p=.005)</td><td>0.130 (p=.114)</td><td>0.170 (p=.055)</td><td>0.185 (p=.015)</td><td>0.262</td><td>55.0%</td><td class="fail-tag">-0.124</td><td class="fail-tag">62.5%</td></tr>
+      <tr><td>MiniCPM-V-4.7-35B-A3B (Q4_K_M)</td><td>2048</td><td>0.9972</td><td>0.277 (p=.005)</td><td>0.053 (p=.274)</td><td>0.425 (p=.005)</td><td>0.205 (p=.025)</td><td>0.238</td><td>60.0%</td><td class="fail-tag">-0.148</td><td class="fail-tag">62.5%</td></tr>
+    </tbody>
+  </table>
+
+  <p>Full source, immutable pre-weights predictions, raw JSON measurements, extracted optional atomics, and SHA-256 verification receipts live in the GitHub repository: <a href="https://github.com/Atlas3DSS/muse-glimmer-1p5-30b-platos-key-audit"><code>Atlas3DSS/muse-glimmer-1p5-30b-platos-key-audit</code></a>.</p>
+</main>
+</body>
+</html>

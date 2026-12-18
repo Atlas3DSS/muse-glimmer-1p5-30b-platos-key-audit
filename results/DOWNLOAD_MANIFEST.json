@@ -1,0 +1,57 @@
+{
+  "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+  "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+  "files": [
+    {
+      "file": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+      "bytes": 15686273440,
+      "sha256": "ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91"
+    },
+    {
+      "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+      "bytes": 1883980192,
+      "sha256": "f60ab6dee1087d830cea161e8b9aa0190fe4e1dd857a78caa892aa2664f461d2"
+    },
+    {
+      "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+      "bytes": 1664293760,
+      "sha256": "7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827"
+    },
+    {
+      "file": "README.md",
+      "bytes": 17532,
+      "sha256": "333487b16f53ce0c97e250fc5b65b042eef59436ad79ffdac7e853c51328531f"
+    },
+    {
+      "file": "LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "file": "USAGE_POLICY.md",
+      "bytes": 5238,
+      "sha256": "d04f6dc1bba1bdef906c089b0e1b773dbdcc2189165f8ee776ba8f54081056af"
+    },
+    {
+      "file": "base_meta/config.json",
+      "bytes": 5179,
+      "sha256": "31b40c168a3f00c9ad4c4c480733b3329a11223fdd50b95d286350b3098cb30e"
+    },
+    {
+      "file": "base_meta/tokenizer.json",
+      "bytes": 28129897,
+      "sha256": "c9dbee66967b58f31a7c27f723c3760da3526ccd0427578e8905b0abb0031c4d"
+    },
+    {
+      "file": "base_meta/tokenizer_config.json",
+      "bytes": 79967,
+      "sha256": "69a5398d64dd4b539c8dda2cd66a36397950241d6846acd3e24c75ef3586137f"
+    },
+    {
+      "file": "base_meta/generation_config.json",
+      "bytes": 178,
+      "sha256": "2d4f50d0d337945659503d0f6398e624cb38b7d43f9efb61272dac9851c6cff9"
+    }
+  ],
+  "elapsed_s": 342.56
+}

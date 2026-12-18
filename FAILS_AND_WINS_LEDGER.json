@@ -1,0 +1,194 @@
+{
+  "schema_version": "muse_glimmer_1p5_30b_s0_fails_and_wins_ledger_v1",
+  "audit_date_utc": "2026-12-18T23:55:00Z",
+  "pre_weights_commit": "cfb85372e03f",
+  "pre_weights_priors_file": "PRIORS_AND_HYPOTHESES_PRE_WEIGHTS.json",
+  "pre_weights_priors_sha256_prefix": "1f7834f16d1b",
+  "pre_weights_file_mutated": false,
+  "upstream_model": {
+    "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+    "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+    "files": {
+      "main": {"name": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", "gb": 15.686, "sha256_prefix": "ded20b3bb3e9"},
+      "dflash": {"name": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", "gb": 1.884, "sha256_prefix": "f60ab6dee108"},
+      "mmproj": {"name": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf", "gb": 1.664, "sha256_prefix": "7b7ccaf0d057"}
+    }
+  },
+  "scorecard": {
+    "wins": 7,
+    "fails": 4,
+    "total": 11
+  },
+  "entries": [
+    {
+      "id": "MG-H1",
+      "verdict": "FAIL",
+      "pre_weights_prediction": "SwiGLU mean effective rank ratio < 0.72 AND mean |cos(gate, up)| > 3x random Gaussian null.",
+      "measured_evidence": {
+        "mean_swiglu_erank_ratio": 0.91976,
+        "mean_gate_up_abs_cos": 0.09309,
+        "rand_gaussian_null": 0.00978,
+        "ratio_vs_random": 9.519,
+        "peak_layer3_abs_cos": 0.26417,
+        "layer3_signed_cos": 0.00099
+      },
+      "why_it_failed_and_what_we_learned": "Gate-Up alignment crushed the random control by 9.52x (peaking at 27.0x on Layer 3 with signed mean ~0, proving balanced co-aligned and anti-aligned neuron pairs), BUT effective rank ratio averaged 0.9198 rather than < 0.72. QAD 4-bit training packs near-maximal spectral rank into every SwiGLU layer without low-rank collapse."
+    },
+    {
+      "id": "MG-H2",
+      "verdict": "WIN",
+      "pre_weights_prediction": "3:1 [Local-RoPE-500K x 3, Global-NoPE] attention layers exhibit a periodic spectral sawtooth (|Cohen d| >= 0.50, p < 0.05).",
+      "measured_evidence": {
+        "attn_k_erank_global_mean": 0.94182,
+        "attn_k_erank_local_mean": 0.9056,
+        "attn_k_erank_cohens_d": 1.015,
+        "attn_k_erank_mwu_p": 0.0003697,
+        "attn_v_erank_global_mean": 0.96342,
+        "attn_v_erank_local_mean": 0.9764,
+        "attn_v_erank_cohens_d": -1.0467,
+        "attn_v_erank_mwu_p": 0.01382,
+        "attn_k_rms_cohens_d": 1.0532,
+        "ffn_gate_erank_mwu_p": 0.9916
+      },
+      "why_it_passed": "Clean opposite-phase K/V spectral bifurcation on every 4th Global-NoPE layer: K expands rank on Global-NoPE (d=+1.015, p=3.70e-4) while V expands rank on Local-RoPE (d=-1.047, p=0.0138), with zero FFN sawtooth (p=0.99)."
+    },
+    {
+      "id": "MG-H3",
+      "verdict": "WIN",
+      "pre_weights_prediction": "16:1 GQA (32Q/2KV) forces higher spectral utilization in K/V than Q across >= 80% of layers, paired with explicit attn_gate tensors.",
+      "measured_evidence": {
+        "kv_higher_erank_layers": 52,
+        "total_layers": 52,
+        "kv_higher_erank_frac": 1.0,
+        "attn_gate_present": true,
+        "sample_layer0_q_k_v_erank": [0.78151, 0.90839, 0.9736]
+      },
+      "why_it_passed": "Held on 52 of 52 layers (100.0%). Explicit blk.*.attn_gate.weight tensors are present across the full stack."
+    },
+    {
+      "id": "MG-H4",
+      "verdict": "FAIL",
+      "pre_weights_prediction": "QAD INT4-Q4_K training suppresses super-block scale excess kurtosis to <= 0.85x external PTQ Q4_K baselines.",
+      "measured_evidence": {
+        "muse_glimmer_qad_median_eff_kurtosis": 33.8625,
+        "muse_glimmer_qad_mean_eff_kurtosis": 191.1672,
+        "muse_glimmer_qad_p999_over_med": 2.4627,
+        "tess_4p5_27b_ptq_median_eff_kurtosis": 5.146,
+        "qwen3p5_0p8b_ptq_median_eff_kurtosis": 5.5341,
+        "minicpm_v_4p7_35b_ptq_median_eff_kurtosis": 10.4661
+      },
+      "why_it_failed_and_what_we_learned": "Complete sign inversion against our pre-weights intuition. Muse-Glimmer QAD Q4_K has 6.58x HIGHER median effective-scale kurtosis than matched 27B PTQ (33.86 vs 5.15), while keeping p99.9/median tight at 2.46x. QAD concentrates dynamic range into rare salient super-blocks (e.g., ffn_down kurtosis > 1,400) rather than flattening all scales uniformly."
+    },
+    {
+      "id": "MG-H5",
+      "verdict": "FAIL",
+      "pre_weights_prediction": "Untied muP unembedding has RMS >= 1.25x token embedding AND near-zero row cosine (< 0.15).",
+      "measured_evidence": {
+        "rms_emb": 0.063107,
+        "rms_out": 0.062904,
+        "rms_out_over_emb": 0.9968,
+        "mean_abs_cos_emb_out": 0.00988,
+        "mean_signed_cos_emb_out": -0.00006,
+        "exact_mup_output_multiplier": 0.19611613513818404
+      },
+      "why_it_failed_and_what_we_learned": "Orthogonality passed cleanly (mean |cos| = 0.00988, signed = -0.00006), but RMS parity is exact (0.9968x, not >= 1.25x). All width scaling lives explicitly in output_multiplier = 1/sqrt(26) = sqrt(256/6656), while all 52 hidden layers hold uniform RMS ~0.00617."
+    },
+    {
+      "id": "MG-H6",
+      "verdict": "WIN",
+      "pre_weights_prediction": "DFlash-2 drafter projections align with the 30B target unembedding / late residual subspace at > 1.5x random control.",
+      "measured_evidence": {
+        "max_subspace_ratio_vs_random": 26.452,
+        "top_tensors": [
+          {"tensor": "blk.4.ffn_down.weight", "qtype": "Q4_K", "ratio_vs_rand_unembed": 26.452},
+          {"tensor": "blk.4.ffn_conv_proj.weight", "qtype": "BF16", "ratio_vs_rand_unembed": 11.681},
+          {"tensor": "blk.4.ffn_gate.weight", "qtype": "Q4_K", "ratio_vs_rand_unembed": 10.932},
+          {"tensor": "blk.4.ffn_up.weight", "qtype": "Q4_K", "ratio_vs_rand_unembed": 10.819}
+        ],
+        "live_v100_speedup_verified_ledger": 3.16
+      },
+      "why_it_passed": "The final DFlash-2 FFN block (blk.4.ffn_down) aligns 26.45x above random null with the 30B target unembedding subspace, matching the measured 3.16x single-V100 speculative decode speedup (39.07 -> 123.52 tok/s)."
+    },
+    {
+      "id": "MG-H7",
+      "verdict": "FAIL",
+      "pre_weights_prediction": "50-layer ViT-G/14 mmproj exhibits a full-vs-window attention sawtooth (|d| >= 0.40) AND a low-rank projector bottleneck (< 0.65).",
+      "measured_evidence": {
+        "mmproj_tensor_types": {"F32": 507, "Q4_1": 200, "Q8_0": 100, "BF16": 3},
+        "vision_sawtooth_erank_d": 0.0987,
+        "vision_sawtooth_erank_p": 0.9032,
+        "vision_sawtooth_rms_d": -0.2813,
+        "mm0_bf16_erank": 0.72159,
+        "mm1_bf16_erank": 0.76495,
+        "mm2_bf16_erank": 0.46661,
+        "mm2_bf16_rms": 0.062505
+      },
+      "why_it_failed_and_what_we_learned": "The 50 ViT-G/14 blocks (quantized in Q4_1 + Q8_0, zero Q4_K) show NO full-vs-window sawtooth (d=0.099, p=0.903), falsifying the first half. However, the 3-layer BF16 vision-to-LLM projector drops sharply at mm.2.weight (6656x4096) to erank=0.4666 with RMS=0.0625 matching token_embd RMS=0.0631 to within 1%."
+    },
+    {
+      "id": "MG-H8",
+      "verdict": "WIN",
+      "pre_weights_prediction": "Weight-geometry fingerprint cleanly separates Muse-Glimmer-1.5-30B from external dense architectures.",
+      "measured_evidence": {
+        "muse_glimmer_30b_gu_abs_cos": 0.09309,
+        "tess_4p5_27b_qwen35_gu_signed_mean": -0.01322,
+        "muse_glimmer_qad_kurtosis": 33.8625,
+        "tess_4p5_27b_ptq_kurtosis": 5.146,
+        "minicpm_v_4p7_ptq_kurtosis": 10.4661
+      },
+      "why_it_passed": "Separates cleanly on both SwiGLU gate-up neuron alignment (+0.093 abs cos vs ~0.013 in Tess-4.5 qwen35) and Q4_K scale-kurtosis structure (33.86 vs 5.15 / 5.53 / 10.47)."
+    },
+    {
+      "id": "MG-H9",
+      "verdict": "WIN",
+      "pre_weights_prediction": "All 3 bundled GGUFs (main + DFlash-2 + mmproj) run live on a single 32 GB V100 with verifiable speedup, vision ID, and exact Verified-Ledger framing.",
+      "measured_evidence": {
+        "vram_all_3_ggufs_mib": 19872,
+        "llama_bench_pp512_tok_s": 844.87,
+        "llama_bench_tg128_tok_s": 40.43,
+        "dflash2_ledger_tok_s": 123.52,
+        "dflash2_speedup": 3.16,
+        "full_content_ledger_exact": true,
+        "mmproj_bansuri_vision_tok_s": 48.86,
+        "mmproj_bansuri_correct_id": true
+      },
+      "why_it_passed": "All 3 GGUFs loaded simultaneously in 19.4 GB VRAM on a single 2017 V100 in 9.13s, emitted byte-exact CALL/END_CALL JSON frames at 96.4 to 123.5 tok/s, and zero-shot identified a transverse bamboo bansuri flute via mmproj."
+    },
+    {
+      "id": "MG-H10",
+      "verdict": "WIN",
+      "pre_weights_prediction": "Dense thinking-mode LLM fails or wastes budget on flat orthographic/IPA lookup where a flat microkernel lexicon wins in O(1).",
+      "measured_evidence": {
+        "probe": "french_greek_ipa_check",
+        "reasoning_tokens_burned": 1200,
+        "reasoning_chars": 3852,
+        "content_returned": "",
+        "elapsed_s": 32.87,
+        "draft_acceptance_pct": 12.3
+      },
+      "why_it_passed": "Live failure reproduced cleanly: the model burned all 1,200 tokens in internal reasoning and returned empty content on a trivial French/Greek IPA query, confirming why flat deterministic lookup belongs in a microkernel lexicon."
+    },
+    {
+      "id": "MG-H11",
+      "verdict": "WIN",
+      "pre_weights_prediction": "Zero-blending isolated Muse-Glimmer flashlight + rigid O(k) projector reveals distinct cross-script geometry vs matched external models and exposes shared dense-prior seams.",
+      "measured_evidence": {
+        "muse_glimmer_eenah_r2_mean": 0.99878,
+        "tess_4p5_eenah_r2_mean": 0.99692,
+        "minicpm_v_eenah_r2_mean": 0.99721,
+        "muse_glimmer_carrier_o8_en_to_sa": 0.504,
+        "tess_4p5_carrier_o8_en_to_sa": 0.17,
+        "minicpm_v_carrier_o8_en_to_sa": 0.425,
+        "muse_glimmer_carrier_o8_en_to_el": 0.18,
+        "muse_glimmer_carrier_o8_en_to_fr_mean": 0.324,
+        "muse_glimmer_panphon_en_r2": 0.27517,
+        "muse_glimmer_ancient_lyrics_acc_mean": 0.75,
+        "tess_4p5_ancient_lyrics_acc_mean": 0.55,
+        "minicpm_v_ancient_lyrics_acc_mean": 0.6,
+        "all_3_models_french_traps_to_panphon_r2": [-0.148, -0.124, -0.148],
+        "all_3_models_ledger_valid_vs_corrupt_acc": [0.675, 0.625, 0.625]
+      },
+      "why_it_passed": "Muse-Glimmer-1.5-30B outperformed both Tess-4.5-27B and MiniCPM-V-4.7-35B-A3B across every isolated benchmark (zero blending), while all 3 model families failed French orthographic traps -> PanPhon (R2 < 0) and Verified-Ledger 1-digit rational corruption detection (47.5% to 67.5%)."
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "schema_version": "muse_glimmer_isolated_flashlight_mgh11_v1",
+  "zero_blending": true,
+  "loaded": true,
+  "load_s": 6.72,
+  "bench1_eenah_pragmatic_flashlight": {
+    "n_items": 25,
+    "embed_dim": 6656,
+    "all25_pc_var_top5": [
+      0.1295,
+      0.1083,
+      0.0793,
+      0.0742,
+      0.067
+    ],
+    "sad_only_pc_var_top4": [
+      0.2366,
+      0.1648,
+      0.1303,
+      0.1295
+    ],
+    "k1_killed_by_1d_collapse": false,
+    "loocv_stance_ridge": {
+      "r2_loocv": 0.63619,
+      "alpha": 0.01,
+      "pearson_r": 0.82248
+    },
+    "loocv_stance_centroid_acc": 0.92,
+    "loocv_word_centroid_acc": 0.4
+  },
+  "bench2_l2_and_bpe_seams_in_r6656": {
+    "pip_lower_vs_upper": {
+      "cosine": 0.88447,
+      "angle_deg": 27.81
+    },
+    "pip_vs_spelled": {
+      "cosine": 0.83634,
+      "angle_deg": 33.24
+    },
+    "pizza_lower_vs_allcaps": {
+      "cosine": 0.7744,
+      "angle_deg": 39.25
+    },
+    "french_beaucoup_vs_phonetic": {
+      "cosine": 0.17452,
+      "angle_deg": 79.95
+    },
+    "french_oiseaux_vs_phonetic": {
+      "cosine": 0.11045,
+      "angle_deg": 83.66
+    },
+    "greek_seikilos_poly_vs_roman": {
+      "cosine": 0.44162,
+      "angle_deg": 63.79
+    },
+    "ledger_valid_vs_corrupt": {
+      "cosine": 0.9863,
+      "angle_deg": 9.49
+    }
+  },
+  "bench3_rigid_procrustes_cross_script": {
+    "n_concepts": 40,
+    "en_to_fr_latin_same_script": {
+      "k": 16,
+      "n_train": 20,
+      "n_test": 20,
+      "ortho_err_fro": 5.838e-15,
+      "heldout_mean_cos": 0.0421,
+      "heldout_top1_acc": 0.05,
+      "null_mean_cos": 0.0124,
+      "perm_p": 0.34328
+    },
+    "en_to_el_cross_script_greek": {
+      "k": 16,
+      "n_train": 20,
+      "n_test": 20,
+      "ortho_err_fro": 5.012e-15,
+      "heldout_mean_cos": 0.1286,
+      "heldout_top1_acc": 0.2,
+      "null_mean_cos": 0.0046,
+      "perm_p": 0.01493
+    },
+    "en_to_sa_cross_script_devanagari": {
+      "k": 16,
+      "n_train": 20,
+      "n_test": 20,
+      "ortho_err_fro": 5.964e-15,
+      "heldout_mean_cos": 0.1538,
+      "heldout_top1_acc": 0.2,
+      "null_mean_cos": -0.0014,
+      "perm_p": 0.00995
+    },
+    "el_to_sa_both_non_latin": {
+      "k": 16,
+      "n_train": 20,
+      "n_test": 20,
+      "ortho_err_fro": 6.516e-15,
+      "heldout_mean_cos": 0.1688,
+      "heldout_top1_acc": 0.2,
+      "null_mean_cos": 0.0209,
+      "perm_p": 0.00498
+    }
+  },
+  "bench4_text_to_panphon_articulatory_projector": {
+    "n_words": 36,
+    "loocv_ridge": {
+      "r2_loocv": 0.27517,
+      "alpha": 0.01,
+      "pearson_r": 0.5311
+    },
+    "null_mean_r2": -0.0536,
+    "perm_p": 0.0099,
+    "phonetic_signal_survived": true
+  }
+}

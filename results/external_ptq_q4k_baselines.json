@@ -1,0 +1,151 @@
+{
+  "Qwen3.5-0.8B-Q4_K_M (PTQ)": {
+    "arch": "qwen35",
+    "n_tensors": 299,
+    "q4k_audited_tensors": 84,
+    "q4k_median_eff_kurtosis": 5.5341,
+    "q4k_mean_eff_kurtosis": 7.3373,
+    "q4k_median_p999_over_med": 2.6354,
+    "q4k_median_d_kurtosis": 8.2645
+  },
+  "Inkling-2-Mini-Q8_0": {
+    "arch": "inkling2_loop",
+    "n_tensors": 704,
+    "q4k_audited_tensors": 0,
+    "q4k_median_eff_kurtosis": null,
+    "q4k_mean_eff_kurtosis": null,
+    "q4k_median_p999_over_med": null,
+    "q4k_median_d_kurtosis": null
+  },
+  "Tess-4.5-27B-Q4_K_M (PTQ)": {
+    "label": "Tess-4.5-27B-Q4_K_M (PTQ)",
+    "file": "Tess-4.5-27B-Q4_K_M.gguf",
+    "size_gb": 15.411,
+    "arch": "qwen35",
+    "n_layers": 64,
+    "d_model": 5120,
+    "d_ff": 17408,
+    "n_heads": 24,
+    "n_kv": 4,
+    "n_tensors": 851,
+    "tensor_types": {
+      "Q6_K": 65,
+      "F32": 353,
+      "Q4_K": 433
+    },
+    "q4k_2d_total": 337,
+    "q4k_audited_tensors": 84,
+    "q4k_median_eff_kurtosis": 5.146,
+    "q4k_mean_eff_kurtosis": 144.8509,
+    "q4k_iqr_eff_kurtosis": [
+      2.1937,
+      24.9472
+    ],
+    "q4k_median_p999_over_med": 1.9918,
+    "q4k_median_d_kurtosis": 18.8749,
+    "swiglu_samples": [
+      {
+        "layer": 0,
+        "full_shape": [
+          17408,
+          5120
+        ],
+        "type": "Q4_K",
+        "gu_row_cos_mean": -0.00977,
+        "gate_er_sub2048": 0.88623,
+        "up_er_sub2048": 0.89398
+      },
+      {
+        "layer": 21,
+        "full_shape": [
+          17408,
+          5120
+        ],
+        "type": "Q4_K",
+        "gu_row_cos_mean": -0.00619,
+        "gate_er_sub2048": 0.92822,
+        "up_er_sub2048": 0.93522
+      },
+      {
+        "layer": 42,
+        "full_shape": [
+          17408,
+          5120
+        ],
+        "type": "Q4_K",
+        "gu_row_cos_mean": -0.01411,
+        "gate_er_sub2048": 0.92704,
+        "up_er_sub2048": 0.93376
+      },
+      {
+        "layer": 63,
+        "full_shape": [
+          17408,
+          5120
+        ],
+        "type": "Q4_K",
+        "gu_row_cos_mean": -0.02281,
+        "gate_er_sub2048": 0.91473,
+        "up_er_sub2048": 0.91841
+      }
+    ],
+    "elapsed_s": 73.2
+  },
+  "MiniCPM-V-4.7-35B-A3B-Q4_K_M (PTQ)": {
+    "label": "MiniCPM-V-4.7-35B-A3B-Q4_K_M (PTQ)",
+    "file": "MiniCPM-V-4_7-35B-A3B-Q4_K_M.gguf",
+    "size_gb": 19.713,
+    "arch": "qwen35moe",
+    "n_layers": 40,
+    "d_model": 2048,
+    "d_ff": 0,
+    "n_heads": 16,
+    "n_kv": 2,
+    "n_tensors": 733,
+    "tensor_types": {
+      "Q6_K": 61,
+      "F32": 301,
+      "Q4_K": 371
+    },
+    "q4k_2d_total": 211,
+    "q4k_audited_tensors": 84,
+    "q4k_median_eff_kurtosis": 10.4661,
+    "q4k_mean_eff_kurtosis": 30.5864,
+    "q4k_iqr_eff_kurtosis": [
+      5.5188,
+      32.9977
+    ],
+    "q4k_median_p999_over_med": 3.0774,
+    "q4k_median_d_kurtosis": 13.5417,
+    "swiglu_samples": [],
+    "elapsed_s": 2.18
+  },
+  "Qwen3.8-Flash-Next-UD-Q4_K_XL-shard4 (PTQ)": {
+    "label": "Qwen3.8-Flash-Next-UD-Q4_K_XL-shard4 (PTQ)",
+    "file": "Qwen3.8-Flash-Next-UD-Q4_K_XL-00004-of-00004.gguf",
+    "size_gb": 11.258,
+    "arch": "unknown",
+    "n_layers": 0,
+    "d_model": 0,
+    "d_ff": 0,
+    "n_heads": 0,
+    "n_kv": 0,
+    "n_tensors": 175,
+    "tensor_types": {
+      "Q5_1": 5,
+      "Q8_0": 72,
+      "Q4_K": 14,
+      "F32": 80,
+      "BF16": 4
+    },
+    "q4k_2d_total": 0,
+    "q4k_audited_tensors": 0,
+    "q4k_median_eff_kurtosis": null,
+    "q4k_mean_eff_kurtosis": null,
+    "q4k_iqr_eff_kurtosis": null,
+    "q4k_median_p999_over_med": null,
+    "q4k_median_d_kurtosis": null,
+    "swiglu_samples": [],
+    "elapsed_s": 0.02
+  }
+}
