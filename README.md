@@ -61,6 +61,30 @@ Every file in this repository is plain Python, JSON, Markdown, PNG/GIF, or SHA-2
 
 ---
 
+## Engineering Specification & Reproducibility
+
+### Target System & Hardware
+
+- **Offline Unit Tests & GGUF Parser (`scripts/test_gguf_reader_q4k.py`):** Linux, macOS, or Windows (`x86_64` / `arm64`), Python `>= 3.10`, `< 512 MB` RAM, zero GPU required. Dependencies are pinned in [`pyproject.toml`](pyproject.toml) and [`requirements.txt`](requirements.txt) (`numpy>=1.26.0,<3.0.0` for offline tests; optional `torch`, `tokenizers`, `matplotlib`, `pillow` for full GPU re-audits and figure rendering).
+- **Live GPU Weight & Serving Audits (`results/*.json`):** Recorded on a single NVIDIA `Tesla V100-PCIE-32GB` (`SM70`, `19.4 GB` VRAM for all 3 bundled GGUFs simultaneously).
+
+### Data Provenance & Known Limitations
+
+- **Upstream Weights (Not Redistributed):** Derived strictly from public `meta-models/Muse-Glimmer-1.5-30B-GGUF` (revision `916bf4e6737f6e99751310a7d4c569f21da516aa`) and public GGUF PTQ baselines (`Tess-4.5-27B`, `MiniCPM-V-4.7-35B-A3B`, `Qwen3.5-0.8B`). Zero model weights are stored in this repository.
+- **Known Limitations:** Running the offline test suite verifies GGUF v2/v3 parsing, Q4_K/Q8_0/BF16 dequantization math, and SHA-256 integrity of the immutable pre-weights predictions and audit JSONs; regenerating live GPU SVD/serving logs requires local copies of the upstream GGUF checkpoints and `llama.cpp` SM70 build.
+
+### Step-by-Step How to Install & Reproduce
+
+```bash
+git clone https://github.com/Atlas3DSS/muse-glimmer-1p5-30b-platos-key-audit.git
+cd muse-glimmer-1p5-30b-platos-key-audit
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e .
+python3 -B -W error -m unittest discover -s scripts -p "test_*.py" -v
+sha256sum -c SHA256SUMS.txt
+```
+
 ## Audit Artifacts & Reproduction
 
 | File | Role |

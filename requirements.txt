@@ -1,0 +1,10 @@
+# Core GGUF v2/v3 parsing, Q4_K dequantization, PTQ baseline audit, and H2H harness
+numpy>=1.26.0,<3.0.0
+
+# GPU weight-geometry SVD and tokenizer seam audit (scripts/audit_muse_glimmer_full.py)
+torch>=2.1.0,<3.0.0
+tokenizers>=0.19.0,<1.0.0
+
+# Deterministic PNG figure and animated GIF generation (scripts/generate_visuals_and_gifs.py)
+matplotlib>=3.8.0,<4.0.0
+pillow>=10.0.0,<13.0.0
