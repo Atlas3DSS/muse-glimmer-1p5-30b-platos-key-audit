@@ -6,11 +6,23 @@
 
 **Upstream Acknowledgements (Thank First):** We gratefully thank **Meta Superintelligence Labs** for releasing [`meta-models/Muse-Glimmer-1.5-30B-GGUF`](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF) (revision `916bf4e6737f6e99751310a7d4c569f21da516aa`, bundling `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`, `dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`, and `mmproj-Muse-Glimmer-1.5-30B-INT4.gguf`) and the **`ggml-org/llama.cpp`** contributors (PR `#35153` merged upstream) for native SM70/CUDA serving support. Full upstream attributions are pinned in [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md). Zero model weights are redistributed in this repository.
 
-**Protocol:** Assume nothing. Freeze all pre-weights priors and falsifiable hypotheses in [`PRIORS_AND_HYPOTHESES_PRE_WEIGHTS.json`](PRIORS_AND_HYPOTHESES_PRE_WEIGHTS.json) (`Commit #1 = cfb8537`, SHA-256 prefix `1f7834f16d1b`, never edited after weight download). Log every **WIN** and every **FAIL** verbatim.
+## Plain Overview
+
+- **What breaks without it:** Auditing a newly released 30B quantized checkpoint after inspecting its weights invites post-hoc cherry-picking, hides where QAD quantization behaves opposite to PTQ, and masks dense-prior failures on exact symbolic lookup or non-phonetic orthography.
+- **What it does:** Locks `11` pre-weights hypotheses in [`PRIORS_AND_HYPOTHESES_PRE_WEIGHTS.json`](PRIORS_AND_HYPOTHESES_PRE_WEIGHTS.json) (`Commit #1 = cfb8537`, SHA-256 prefix `1f7834f16d1b`, untouched after download) and publishes the exact **7 WINS and 4 HONEST FAILS** across `Muse-Glimmer-1.5-30B-INT4-Q4_K` + `DFlash-2` + `mmproj` on a single 32 GB V100 (`19.4 GB` VRAM, `123.52 tok/s` speculative decode, `6.58x` higher QAD scale kurtosis than PTQ, and zero-blending isolated flashlight comparisons against `Tess-4.5-27B` and `MiniCPM-V-4.7-35B-A3B`).
+- **How to use it:** Run `python3 -B -W error -m unittest discover -s scripts -p 'test_*.py'` and `sha256sum -c SHA256SUMS.txt` offline (`31/31` files), or inspect [`FAILS_AND_WINS_LEDGER.json`](FAILS_AND_WINS_LEDGER.json) and the four summary plots below.
+
+### Opt-In Integration Hooks
+
+Every file in this repository is plain Python, JSON, Markdown, PNG/GIF, or SHA-256 text with zero vendor lock-in:
+
+- **Standalone local verification:** Run `python3 -B -W error -m unittest discover -s scripts -p 'test_*.py'` (`2/2` tests) and `sha256sum -c SHA256SUMS.txt` (`31` tracked files) with zero stock weights required.
+- **Optional local inference (`atlas-ingine`):** Readers evaluating native Apache-2.0 C++/CUDA serving or comparing against `llama.cpp` + `DFlash-2` can inspect [`Atlas3DSS/atlas-ingine`](https://github.com/Atlas3DSS/atlas-ingine); optional and independent of this audit.
+- **Optional verification and omni-modal tools (`omni`):** Readers inspecting the Verified-Ledger rational framing contract (`CALL {"op":"rebalance",...}\nEND_CALL`) or modular local decision/authorization primitives can review [`Atlas3DSS/atlas-verified-ledger`](https://github.com/Atlas3DSS/atlas-verified-ledger), [`Atlas3DSS/atlas-decision-966`](https://github.com/Atlas3DSS/atlas-decision-966), and [`Atlas3DSS/atlas-omni-wallet`](https://github.com/Atlas3DSS/atlas-omni-wallet); standalone and opt-in with zero forced workflow.
 
 ---
 
-## Visual Summary (Above the Fold)
+## Visual Summary
 
 ### 1. Live 52-Layer Geometry Scan (3:1 Local-RoPE / Global-NoPE Sawtooth + SwiGLU Gate-Up Alignment)
 ![52-layer animated geometry scan of Muse-Glimmer-1.5-30B](figures/muse_glimmer_52layer_sawtooth.gif)
@@ -26,7 +38,7 @@
 
 ---
 
-## Hard Math, Complete Evidence Tables & Raw Ledgers (Below the Fold)
+## Hard Math, Complete Evidence Tables & Raw Ledgers
 
 ### Headline Measured Facts (Single 32 GB V100, Zero Weights Blended)
 1. **Fits All 3 Bundled GGUFs in `19.4 GB` VRAM (`19,872 MiB`, `9.13s` load):** `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (`15.69 GB`) + `dflash` (`1.88 GB`) + `mmproj` (`1.66 GB`) run concurrently on a single 2017 V100 (or single 24 GB consumer GPU). `llama-bench` (`FA=1`): **`pp512 = 844.87 +/- 6.92 tok/s`**, **`tg128 = 40.43 +/- 0.02 tok/s`**.
@@ -65,7 +77,7 @@
 | [`scripts/audit_muse_glimmer_full.py`](scripts/audit_muse_glimmer_full.py) | Full GPU weight-geometry, QAD, DFlash-2, `mmproj`, and tokenizer auditor |
 | [`scripts/isolated_flashlight_projector_h2h.py`](scripts/isolated_flashlight_projector_h2h.py) | 3-model zero-blending isolated flashlight and rigid `O(k)` Procrustes runner |
 | [`scripts/generate_visuals_and_gifs.py`](scripts/generate_visuals_and_gifs.py) | Deterministic figure and 52-layer animated GIF generator |
-| [`SHA256SUMS.txt`](SHA256SUMS.txt) | Full SHA-256 verification manifest over 100% of tracked repository files |
+| [`SHA256SUMS.txt`](SHA256SUMS.txt) | Full SHA-256 verification manifest over 100% of tracked repository files (`31` files) |
 
 ```bash
 python3 -B -W error -m unittest discover -s scripts -p 'test_*.py'
