@@ -1,5 +1,6 @@
 {
   "schema_version": "muse_glimmer_1p5_30b_s0_fails_and_wins_ledger_v1",
+  "certifies_zero_unknowns": false,
   "audit_date_utc": "2026-12-18T23:55:00Z",
   "pre_weights_commit": "cfb85372e03f",
   "pre_weights_priors_file": "PRIORS_AND_HYPOTHESES_PRE_WEIGHTS.json",
@@ -91,7 +92,7 @@
         "mean_signed_cos_emb_out": -0.00006,
         "exact_mup_output_multiplier": 0.19611613513818404
       },
-      "why_it_failed_and_what_we_learned": "Orthogonality passed cleanly (mean |cos| = 0.00988, signed = -0.00006), but RMS parity is exact (0.9968x, not >= 1.25x). All width scaling lives explicitly in output_multiplier = 1/sqrt(26) = sqrt(256/6656), while all 52 hidden layers hold uniform RMS ~0.00617."
+      "why_it_failed_and_what_we_learned": "Orthogonality passed cleanly (mean |cos| = 0.00988, signed = -0.00006), but RMS parity is within 0.32% (0.9968x, not >= 1.25x). All width scaling lives explicitly in output_multiplier = 1/sqrt(26) = sqrt(256/6656), while all 52 hidden layers hold uniform RMS ~0.00617."
     },
     {
       "id": "MG-H6",
