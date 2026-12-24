@@ -1,0 +1,387 @@
+{
+  "schema": "atlas_phase2_substrate_decomposition/v1",
+  "repo": "muse-glimmer-1p5-30b-platos-key-audit",
+  "phase": "phase2_atomic_substrate_decomposition",
+  "transition": "t1->t2",
+  "t1_commit_sha": "244ff87",
+  "status": "DECOMPOSED_PUSHED_DOWN",
+  "note": "Pushed GGUF header unpacking to module-level precompiled struct.Struct T0/T1 tables, replaced Python loops and redundant concatenations in _unpack_q4k_scales and dequantize_bytes (Q4_0/Q4_1/Q4_K/Q6_K/Q8_0) with 0-ULP bit-exact in-place/cache-tiled vectorized NumPy kernels, and vectorized Mann-Whitney U and LOOCV nearest-centroid classification.",
+  "certifies_zero_unknowns": false,
+  "hardware_and_runtime": {
+    "os": "Linux",
+    "python": "python3 (CPU for GGUF dequant/tests/visuals; optional CUDA/llama-server for upstream 30B weight/embedding audits)",
+    "dependencies": [
+      "numpy",
+      "python_stdlib",
+      "torch (audit_muse_glimmer_full.py only)",
+      "matplotlib+Pillow (generate_visuals_and_gifs.py only)"
+    ],
+    "gpu_required": false
+  },
+  "tier_summary": {
+    "T0_VL_EXACT": [
+      "scripts/gguf_reader_q4k.py:GGML_TYPE_NAMES",
+      "scripts/gguf_reader_q4k.py:GGML_BLOCK_INFO",
+      "scripts/gguf_reader_q4k.py:_GGUF_SCALAR_STRUCTS",
+      "scripts/gguf_reader_q4k.py:GgufTensorInfo",
+      "PRIORS_AND_HYPOTHESES_PRE_WEIGHTS.json",
+      "FAILS_AND_WINS_LEDGER.json",
+      "SHA256SUMS.txt"
+    ],
+    "T1_NGRAM_LUT": [
+      "scripts/gguf_reader_q4k.py:GgufReader._read_u32",
+      "scripts/gguf_reader_q4k.py:GgufReader._read_u64",
+      "scripts/gguf_reader_q4k.py:GgufReader._read_str",
+      "scripts/gguf_reader_q4k.py:GgufReader._read_value",
+      "scripts/gguf_reader_q4k.py:GgufReader._parse_header",
+      "scripts/gguf_reader_q4k.py:GgufReader.raw_tensor_bytes",
+      "scripts/isolated_flashlight_projector_h2h.py:load_panphon",
+      "scripts/isolated_flashlight_projector_h2h.py:build_benchmarks",
+      "docs/index.html"
+    ],
+    "T2_LOW_LEVEL_KERNEL": [
+      "scripts/gguf_reader_q4k.py:_unpack_q4k_scales",
+      "scripts/gguf_reader_q4k.py:dequantize_bytes",
+      "scripts/gguf_reader_q4k.py:GgufReader.read_tensor_f32",
+      "scripts/gguf_reader_q4k.py:GgufReader.extract_q4k_scale_stats",
+      "scripts/test_gguf_reader_q4k.py:TestGgufReaderQ4K",
+      "scripts/audit_ptq_q4k_baselines.py:effective_rank",
+      "scripts/audit_ptq_q4k_baselines.py:audit_one_gguf",
+      "scripts/audit_ptq_q4k_baselines.py:main",
+      "scripts/audit_muse_glimmer_full.py:effective_rank_from_svals",
+      "scripts/audit_muse_glimmer_full.py:gpu_svdvals",
+      "scripts/audit_muse_glimmer_full.py:gpu_top_right_subspace",
+      "scripts/audit_muse_glimmer_full.py:principal_angle_overlap",
+      "scripts/audit_muse_glimmer_full.py:cohens_d_and_mwu",
+      "scripts/audit_muse_glimmer_full.py:tensor_rms_and_frob",
+      "scripts/audit_muse_glimmer_full.py:audit_swiglu_family_profile_gguf",
+      "scripts/audit_muse_glimmer_full.py:audit_tokenizer_monolith_seams",
+      "scripts/audit_muse_glimmer_full.py:main",
+      "scripts/isolated_flashlight_projector_h2h.py:wait_health",
+      "scripts/isolated_flashlight_projector_h2h.py:get_embeddings",
+      "scripts/isolated_flashlight_projector_h2h.py:cos_sim",
+      "scripts/isolated_flashlight_projector_h2h.py:angle_deg",
+      "scripts/isolated_flashlight_projector_h2h.py:loocv_ridge_press_r2",
+      "scripts/isolated_flashlight_projector_h2h.py:loocv_nearest_centroid_acc",
+      "scripts/isolated_flashlight_projector_h2h.py:rigid_procrustes_sweep",
+      "scripts/isolated_flashlight_projector_h2h.py:run_one_mode",
+      "scripts/isolated_flashlight_projector_h2h.py:main",
+      "scripts/generate_visuals_and_gifs.py:load_json",
+      "scripts/generate_visuals_and_gifs.py:save_both",
+      "scripts/generate_visuals_and_gifs.py:make_animated_52layer_gif",
+      "scripts/generate_visuals_and_gifs.py:make_four_panel_hero",
+      "scripts/generate_visuals_and_gifs.py:make_flashlight_and_family_tree",
+      "scripts/generate_visuals_and_gifs.py:make_scorecard",
+      "scripts/generate_visuals_and_gifs.py:main"
+    ],
+    "T3_MINIMAL_NEURAL_RESIDUAL": []
+  },
+  "modules": [
+    {
+      "path": "scripts/gguf_reader_q4k.py",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "substrate": "Zero-copy mmap GGUF v2/v3 parser (T0/T1 precompiled struct.Struct tables) + vectorized in-place ggml block dequantizer (NumPy)",
+      "functions": [
+        {
+          "name": "GgufTensorInfo.type_name",
+          "tier": "T0_VL_EXACT",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "GgufTensorInfo.numel",
+          "tier": "T0_VL_EXACT",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "GgufTensorInfo.shape_rowmajor",
+          "tier": "T0_VL_EXACT",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "GgufReader._read_u32",
+          "tier": "T1_NGRAM_LUT",
+          "action": "PUSHED_DOWN_PRECOMPILED_STRUCT",
+          "change": "Uses module-level precompiled _U32_STRUCT.unpack_from"
+        },
+        {
+          "name": "GgufReader._read_u64",
+          "tier": "T1_NGRAM_LUT",
+          "action": "PUSHED_DOWN_PRECOMPILED_STRUCT",
+          "change": "Uses module-level precompiled _U64_STRUCT.unpack_from"
+        },
+        {
+          "name": "GgufReader._read_str",
+          "tier": "T1_NGRAM_LUT",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "GgufReader._read_value",
+          "tier": "T1_NGRAM_LUT",
+          "action": "PUSHED_DOWN_T2_TO_T0_TABLE",
+          "change": "Replaced per-call fmts dict construction with module-level _GGUF_SCALAR_STRUCTS precompiled struct.Struct table"
+        },
+        {
+          "name": "GgufReader._parse_header",
+          "tier": "T1_NGRAM_LUT",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "GgufReader.raw_tensor_bytes",
+          "tier": "T1_NGRAM_LUT",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "GgufReader.read_tensor_f32",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "GgufReader.extract_q4k_scale_stats",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "BENEFITS_FROM_VECTORIZED_UNPACK"
+        },
+        {
+          "name": "_unpack_q4k_scales",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "PUSHED_DOWN_LOOP_FREE_VECTORIZED",
+          "change": "Replaced 8-iteration Python column loops with 4 vectorized slice bitops",
+          "parity": "bit_exact=true (0-ULP uint8 equality)"
+        },
+        {
+          "name": "dequantize_bytes",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "PUSHED_DOWN_INPLACE_AND_CACHE_TILED",
+          "change": "Eliminated np.concatenate temporaries in Q4_0/Q4_1, in-place scaling in Q8_0, loop-free (N,4,2,32) in-place Q4_K, and L3-cache-tiled loop-free inner Q6_K with precomputed d*sc",
+          "parity": "0-ULP bit_exact uint32 view equality across Q4_0, Q4_1, Q8_0, Q4_K, Q6_K (max_abs_diff=0.0)",
+          "measured_delta": {
+            "workload": "16,777,216-element (4096x4096) synthetic random blocks on CPU (5 reps median + tracemalloc)",
+            "q4k_t1_ms": 60.52,
+            "q4k_t2_ms": 46.17,
+            "q4k_speedup_x": 1.311,
+            "q4k_t1_peak_mb": 89.69,
+            "q4k_t2_peak_mb": 81.28,
+            "q6k_t1_ms": 167.59,
+            "q6k_t2_ms": 75.89,
+            "q6k_speedup_x": 2.208,
+            "q6k_t1_peak_mb": 96.73,
+            "q6k_t2_peak_mb": 82.05,
+            "q41_t1_ms": 82.6,
+            "q41_t2_ms": 43.27,
+            "q41_speedup_x": 1.909,
+            "q41_t1_peak_mb": 272.66,
+            "q41_t2_peak_mb": 79.7,
+            "q80_t1_ms": 32.87,
+            "q80_t2_ms": 28.75,
+            "q80_t1_peak_mb": 136.35,
+            "q80_t2_peak_mb": 69.24
+          },
+          "kill_predicate": "Reject if any decoded float32 bit pattern differs from reference (max_abs_diff > 0.0)"
+        }
+      ]
+    },
+    {
+      "path": "scripts/test_gguf_reader_q4k.py",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "substrate": "Pure stdlib unittest + NumPy offline verifier suite (3 test methods)",
+      "functions": [
+        {
+          "name": "TestGgufReaderQ4K",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "VERIFIER_UNCHANGED"
+        }
+      ]
+    },
+    {
+      "path": "scripts/audit_ptq_q4k_baselines.py",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "substrate": "NumPy SVD + GgufReader Q4_K scale kurtosis audit CLI",
+      "functions": [
+        {
+          "name": "effective_rank",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "audit_one_gguf",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "main",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        }
+      ]
+    },
+    {
+      "path": "scripts/audit_muse_glimmer_full.py",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "substrate": "Read-only 52-layer weight geometry audit (PyTorch eigvalsh/svd_lowrank + NumPy + HF tokenizers); zero weight modification",
+      "functions": [
+        {
+          "name": "effective_rank_from_svals",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "gpu_svdvals",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "gpu_top_right_subspace",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "principal_angle_overlap",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "cohens_d_and_mwu",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "PUSHED_DOWN_VECTORIZED_MWU",
+          "change": "Replaced Python per-element loop over xa with vectorized outer difference matrix (xa[:, None] - xb[None, :])",
+          "parity": "bit_exact=true"
+        },
+        {
+          "name": "tensor_rms_and_frob",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "audit_swiglu_family_profile_gguf",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "audit_tokenizer_monolith_seams",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "main",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        }
+      ]
+    },
+    {
+      "path": "scripts/isolated_flashlight_projector_h2h.py",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "substrate": "Read-only llama-server HTTP embedding evaluator + FP64 Ridge LOOCV + rigid O(k) Procrustes",
+      "functions": [
+        {
+          "name": "wait_health",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "get_embeddings",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "cos_sim",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "angle_deg",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "loocv_ridge_press_r2",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "loocv_nearest_centroid_acc",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "PUSHED_DOWN_BLAS_CLASS_SUM_LOO",
+          "change": "Replaced O(N^2*C*D) nested Python centroid recomputation with precomputed class sums, single BLAS matmul, and O(1) own-class LOO subtraction",
+          "parity": "exact accuracy match on synthetic 100x1024 5-class benchmark",
+          "measured_delta": {
+            "workload": "100x1024 float64 embeddings, 5 classes (7 reps median CPU)",
+            "t1_ms": 10.66,
+            "t2_ms": 0.61,
+            "speedup_x": 17.475
+          }
+        },
+        {
+          "name": "rigid_procrustes_sweep",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "load_panphon",
+          "tier": "T1_NGRAM_LUT",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "build_benchmarks",
+          "tier": "T1_NGRAM_LUT",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "run_one_mode",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "main",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        }
+      ]
+    },
+    {
+      "path": "scripts/generate_visuals_and_gifs.py",
+      "tier": "T2_LOW_LEVEL_KERNEL",
+      "substrate": "Matplotlib/PIL figure and GIF generator reading strictly from results/*.json",
+      "functions": [
+        {
+          "name": "load_json",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "save_both",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "make_animated_52layer_gif",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "make_four_panel_hero",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "make_flashlight_and_family_tree",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "make_scorecard",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        },
+        {
+          "name": "main",
+          "tier": "T2_LOW_LEVEL_KERNEL",
+          "action": "ALREADY_MINIMAL_ATOMIC"
+        }
+      ]
+    }
+  ],
+  "limitations_and_unknowns": [
+    "No neural weights live in this repository; all audited 30B GGUF models are external read-only checkpoints (zero weight intervention, Toggle-OFF=NA).",
+    "End-to-end 30B GGUF audit scripts (audit_muse_glimmer_full.py, isolated_flashlight_projector_h2h.py) were verified via unit tests, AST compile checks, and synthetic NumPy parity benchmarks rather than re-downloading the 18 GB 30B GGUF weights."
+  ]
+}

@@ -167,9 +167,8 @@ def cohens_d_and_mwu(
         + (xb.size - 1) * np.var(xb, ddof=1)
     ) / dof
     d = float((np.mean(xa) - np.mean(xb)) / math.sqrt(max(var_p, 1e-18)))
-    u = 0.0
-    for va in xa:
-        u += float(np.sum(va > xb)) + 0.5 * float(np.sum(va == xb))
+    diff = xa[:, None] - xb[None, :]
+    u = float(np.sum(diff > 0.0)) + 0.5 * float(np.sum(diff == 0.0))
     mu_u = 0.5 * xa.size * xb.size
     sd_u = math.sqrt(xa.size * xb.size * (xa.size + xb.size + 1) / 12.0)
     z = abs(u - mu_u) / max(sd_u, 1e-12)

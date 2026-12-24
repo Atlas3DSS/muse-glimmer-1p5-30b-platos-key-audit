@@ -177,6 +177,10 @@ def loocv_nearest_centroid_acc(
 ) -> float:
     """Evaluate leave-one-out cosine nearest-centroid classification accuracy.
 
+    Uses precomputed per-class vector sums and a single BLAS dot-product pass
+    with O(1) leave-one-out own-class subtraction instead of recomputing class
+    centroids per sample.
+
     Args:
         x_mat: Embedding matrix of shape ``(n_samples, dim)``.
         labels: Class label sequence aligned with rows of ``x_mat``.
@@ -186,22 +190,26 @@ def loocv_nearest_centroid_acc(
     """
     xn = x_mat / (np.linalg.norm(x_mat, axis=1, keepdims=True) + 1e-12)
     uniq = sorted(set(labels))
-    correct = 0
-    for i, target_lbl in enumerate(labels):
-        best_lbl, best_s = None, -1e9
-        for u in uniq:
-            idx = [j for j, lbl in enumerate(labels) if lbl == u and j != i]
-            if not idx:
-                continue
-            centroid = xn[idx].mean(axis=0)
-            centroid = centroid / (np.linalg.norm(centroid) + 1e-12)
-            score = float(np.dot(xn[i], centroid))
-            if score > best_s:
-                best_s = score
-                best_lbl = u
-        if best_lbl == target_lbl:
-            correct += 1
-    return round(correct / len(labels), 4)
+    lbl_to_idx = {u: idx for idx, u in enumerate(uniq)}
+    y = np.array([lbl_to_idx[lbl] for lbl in labels], dtype=np.int64)
+    n_classes = len(uniq)
+    c_sums = np.zeros((n_classes, xn.shape[1]), dtype=np.float64)
+    c_cnts = np.zeros(n_classes, dtype=np.int64)
+    for ci in range(n_classes):
+        mask = y == ci
+        c_cnts[ci] = int(np.sum(mask))
+        c_sums[ci] = xn[mask].sum(axis=0)
+    c_norm = c_sums / (np.linalg.norm(c_sums, axis=1, keepdims=True) + 1e-12)
+    scores = xn @ c_norm.T
+    for i, ci in enumerate(y):
+        if c_cnts[ci] <= 1:
+            scores[i, ci] = -1e9
+        else:
+            loo = c_sums[ci] - xn[i]
+            scores[i, ci] = float(
+                np.dot(xn[i], loo) / (np.linalg.norm(loo) + 1e-12)
+            )
+    return round(float(np.mean(np.argmax(scores, axis=1) == y)), 4)
 
 
 def rigid_procrustes_sweep(

@@ -76,6 +76,24 @@ GGML_BLOCK_INFO: Dict[int, Tuple[int, int]] = {
     GGML_TYPE_Q6_K: (256, 210),
 }
 
+# Precompiled T0/T1 scalar unpackers for GGUF metadata value types:
+# 0=u8,1=i8,2=u16,3=i16,4=u32,5=i32,6=f32,7=bool,10=u64,11=i64,12=f64.
+_U32_STRUCT = struct.Struct("<I")
+_U64_STRUCT = struct.Struct("<Q")
+_GGUF_SCALAR_STRUCTS: Dict[int, Tuple[struct.Struct, int]] = {
+    0: (struct.Struct("<B"), 1),
+    1: (struct.Struct("<b"), 1),
+    2: (struct.Struct("<H"), 2),
+    3: (struct.Struct("<h"), 2),
+    4: (_U32_STRUCT, 4),
+    5: (struct.Struct("<i"), 4),
+    6: (struct.Struct("<f"), 4),
+    7: (struct.Struct("<?"), 1),
+    10: (_U64_STRUCT, 8),
+    11: (struct.Struct("<q"), 8),
+    12: (struct.Struct("<d"), 8),
+}
+
 
 @dataclass(frozen=True)
 class GgufTensorInfo:
@@ -184,7 +202,7 @@ class GgufReader:
         Returns:
             Tuple of ``(value, next_pos)``.
         """
-        return struct.unpack_from("<I", self._mm, pos)[0], pos + 4
+        return _U32_STRUCT.unpack_from(self._mm, pos)[0], pos + 4
 
     def _read_u64(self, pos: int) -> Tuple[int, int]:
         """Unpack a little-endian unsigned 64-bit integer at ``pos``.
@@ -195,7 +213,7 @@ class GgufReader:
         Returns:
             Tuple of ``(value, next_pos)``.
         """
-        return struct.unpack_from("<Q", self._mm, pos)[0], pos + 8
+        return _U64_STRUCT.unpack_from(self._mm, pos)[0], pos + 8
 
     def _read_str(self, pos: int) -> Tuple[str, int]:
         """Read a length-prefixed UTF-8 GGUF string at ``pos``.
@@ -230,24 +248,10 @@ class GgufReader:
         Raises:
             ValueError: If ``vtype`` is not a recognized GGUF value type.
         """
-        # GGUF types: 0=u8,1=i8,2=u16,3=i16,4=u32,5=i32,6=f32,7=bool,
-        # 8=str,9=arr,10=u64,11=i64,12=f64.
-        fmts = {
-            0: ("<B", 1),
-            1: ("<b", 1),
-            2: ("<H", 2),
-            3: ("<h", 2),
-            4: ("<I", 4),
-            5: ("<i", 4),
-            6: ("<f", 4),
-            7: ("<?", 1),
-            10: ("<Q", 8),
-            11: ("<q", 8),
-            12: ("<d", 8),
-        }
-        if vtype in fmts:
-            fmt, sz = fmts[vtype]
-            return struct.unpack_from(fmt, self._mm, pos)[0], pos + sz
+        scalar = _GGUF_SCALAR_STRUCTS.get(vtype)
+        if scalar is not None:
+            unpacker, sz = scalar
+            return unpacker.unpack_from(self._mm, pos)[0], pos + sz
         if vtype == 8:
             return self._read_str(pos)
         if vtype == 9:
@@ -255,8 +259,9 @@ class GgufReader:
             n_elems, pos = self._read_u64(pos)
             if skip_large_arrays and n_elems > 256:
                 # Fast-skip large vocabulary arrays cleanly.
-                if elem_type in fmts:
-                    skip_bytes = n_elems * fmts[elem_type][1]
+                elem_scalar = _GGUF_SCALAR_STRUCTS.get(elem_type)
+                if elem_scalar is not None:
+                    skip_bytes = n_elems * elem_scalar[1]
                     tag = f"<array[{n_elems}] type={elem_type}>"
                     return tag, pos + skip_bytes
                 if elem_type == 8:
@@ -437,7 +442,8 @@ class GgufReader:
 def _unpack_q4k_scales(sc_bytes: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """Unpack 6-bit Q4_K sub-block scales and mins from 12 packed bytes.
 
-    Matches ggml ``get_scale_min_k4`` bit layout across ``N`` super-blocks.
+    Matches ggml ``get_scale_min_k4`` bit layout across ``N`` super-blocks
+    using loop-free vectorized 4-column bitops.
 
     Args:
         sc_bytes: ``uint8`` array of shape ``(N, 12)`` holding packed scales.
@@ -448,14 +454,10 @@ def _unpack_q4k_scales(sc_bytes: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     n = sc_bytes.shape[0]
     sc = np.empty((n, 8), dtype=np.uint8)
     mn = np.empty((n, 8), dtype=np.uint8)
-    for j in range(4):
-        sc[:, j] = sc_bytes[:, j] & 63
-        mn[:, j] = sc_bytes[:, j + 4] & 63
-    for j in range(4, 8):
-        sc[:, j] = (sc_bytes[:, j + 4] & 0x0F) | (
-            (sc_bytes[:, j - 4] >> 6) << 4
-        )
-        mn[:, j] = (sc_bytes[:, j + 4] >> 4) | ((sc_bytes[:, j] >> 6) << 4)
+    sc[:, :4] = sc_bytes[:, :4] & 63
+    mn[:, :4] = sc_bytes[:, 4:8] & 63
+    sc[:, 4:] = (sc_bytes[:, 8:12] & 0x0F) | ((sc_bytes[:, :4] >> 6) << 4)
+    mn[:, 4:] = (sc_bytes[:, 8:12] >> 4) | ((sc_bytes[:, 4:8] >> 6) << 4)
     return sc, mn
 
 
@@ -483,43 +485,43 @@ def dequantize_bytes(raw: memoryview, qtype: int, numel: int) -> np.ndarray:
     if qtype == GGML_TYPE_Q8_0:
         blk = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 34)
         d = blk[:, 0:2].view(np.float16).astype(np.float32)
-        qs = blk[:, 2:34].view(np.int8).astype(np.float32)
-        return (d * qs).reshape(numel)
+        out = blk[:, 2:34].view(np.int8).astype(np.float32)
+        out *= d
+        return out.reshape(numel)
     if qtype == GGML_TYPE_Q4_0:
         blk = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 18)
         d = blk[:, 0:2].view(np.float16).astype(np.float32)
         qs = blk[:, 2:18]
-        lo = (qs & 0x0F).astype(np.int8) - 8
-        hi = (qs >> 4).astype(np.int8) - 8
         # ggml Q4_0 layout: 16 low nibbles followed by 16 high nibbles.
-        vals = np.concatenate([lo, hi], axis=1).astype(np.float32)
-        return (d * vals).reshape(numel)
+        out = np.empty((blk.shape[0], 32), dtype=np.float32)
+        out[:, :16] = (qs & 0x0F).view(np.int8) - np.int8(8)
+        out[:, 16:] = (qs >> 4).view(np.int8) - np.int8(8)
+        out *= d
+        return out.reshape(numel)
     if qtype == GGML_TYPE_Q4_1:
         blk = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 20)
         d = blk[:, 0:2].view(np.float16).astype(np.float32)
         m = blk[:, 2:4].view(np.float16).astype(np.float32)
         qs = blk[:, 4:20]
-        lo = (qs & 0x0F).astype(np.float32)
-        hi = (qs >> 4).astype(np.float32)
-        vals = np.concatenate([lo, hi], axis=1)
-        return (d * vals + m).reshape(numel)
+        out = np.empty((blk.shape[0], 32), dtype=np.float32)
+        out[:, :16] = qs & 0x0F
+        out[:, 16:] = qs >> 4
+        out *= d
+        out += m
+        return out.reshape(numel)
     if qtype == GGML_TYPE_Q4_K:
         blk = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 144)
         d = blk[:, 0:2].view(np.float16).astype(np.float32)
         dmin = blk[:, 2:4].view(np.float16).astype(np.float32)
         sc, mn = _unpack_q4k_scales(blk[:, 4:16])
-        d_sc = d * sc.astype(np.float32)
-        d_mn = dmin * mn.astype(np.float32)
+        d_sc = (d * sc.astype(np.float32)).reshape(-1, 4, 2, 1)
+        d_mn = (dmin * mn.astype(np.float32)).reshape(-1, 4, 2, 1)
         qs = blk[:, 16:144].reshape(-1, 4, 32)
-        out = np.empty((blk.shape[0], 8, 32), dtype=np.float32)
-        for c in range(4):
-            q_chunk = qs[:, c, :]
-            s_lo = d_sc[:, 2 * c : 2 * c + 1]
-            m_lo = d_mn[:, 2 * c : 2 * c + 1]
-            s_hi = d_sc[:, 2 * c + 1 : 2 * c + 2]
-            m_hi = d_mn[:, 2 * c + 1 : 2 * c + 2]
-            out[:, 2 * c, :] = s_lo * (q_chunk & 0x0F) - m_lo
-            out[:, 2 * c + 1, :] = s_hi * (q_chunk >> 4) - m_hi
+        out = np.empty((blk.shape[0], 4, 2, 32), dtype=np.float32)
+        out[:, :, 0, :] = qs & 0x0F
+        out[:, :, 1, :] = qs >> 4
+        out *= d_sc
+        out -= d_mn
         return out.reshape(numel)
     if qtype == GGML_TYPE_Q6_K:
         blk = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 210)
@@ -527,31 +529,18 @@ def dequantize_bytes(raw: memoryview, qtype: int, numel: int) -> np.ndarray:
         qh = blk[:, 128:192].reshape(-1, 2, 32)
         sc = blk[:, 192:208].view(np.int8).astype(np.float32)
         d = blk[:, 208:210].view(np.float16).astype(np.float32)
-        out = np.empty((blk.shape[0], 256), dtype=np.float32)
+        ds = (d * sc).reshape(-1, 2, 8, 1)
+        out = np.empty((blk.shape[0], 2, 8, 16), dtype=np.float32)
         for half in range(2):
-            ql_h = ql[:, half, :]
+            ql_lo = ql[:, half, 0:32]
+            ql_hi = ql[:, half, 32:64]
             qh_h = qh[:, half, :]
-            sc_off = 8 * half
-            out_off = 128 * half
-            q1 = (
-                (ql_h[:, 0:32] & 0x0F) | (((qh_h >> 0) & 3) << 4)
-            ).astype(np.int16) - 32
-            q2 = (
-                (ql_h[:, 32:64] & 0x0F) | (((qh_h >> 2) & 3) << 4)
-            ).astype(np.int16) - 32
-            q3 = (
-                (ql_h[:, 0:32] >> 4) | (((qh_h >> 4) & 3) << 4)
-            ).astype(np.int16) - 32
-            q4 = (
-                (ql_h[:, 32:64] >> 4) | (((qh_h >> 6) & 3) << 4)
-            ).astype(np.int16) - 32
-            # Each 32-element group uses 2 scales (16 elements per scale).
-            for idx, qg in enumerate((q1, q2, q3, q4)):
-                s_lo = sc[:, sc_off + 2 * idx : sc_off + 2 * idx + 1]
-                s_hi = sc[:, sc_off + 2 * idx + 1 : sc_off + 2 * idx + 2]
-                lo_start = out_off + 32 * idx
-                hi_start = lo_start + 16
-                out[:, lo_start:hi_start] = d * s_lo * qg[:, :16]
-                out[:, hi_start : hi_start + 16] = d * s_hi * qg[:, 16:]
+            h_out = out[:, half, :, :].reshape(-1, 4, 32)
+            h_out[:, 0, :] = (ql_lo & 0x0F) | ((qh_h & 3) << 4)
+            h_out[:, 1, :] = (ql_hi & 0x0F) | (((qh_h >> 2) & 3) << 4)
+            h_out[:, 2, :] = (ql_lo >> 4) | (((qh_h >> 4) & 3) << 4)
+            h_out[:, 3, :] = (ql_hi >> 4) | ((qh_h >> 6) << 4)
+        out -= 32.0
+        out *= ds
         return out.reshape(numel)
     raise ValueError(f"Dequantization not implemented for GGML type {qtype}")
